@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feedback Taxonomy Drift & Merge Radar — Concept for Enterpret</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --purple: #6d28d9;
+      --green: #15803d;
+      --amber: #b45309;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--purple);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--purple);
+      background: #ede9fe;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 7px;
+    }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    .note { font-size: 14px; color: var(--muted); max-width: 840px; }
+    .layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 12px; }
+    .pair {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .pair.merged { background: #f0fdf4; border-color: #86efac; }
+    .pair-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sim-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: var(--amber);
+    }
+    .pair.merged .sim-pill { background: #dcfce7; color: var(--green); }
+    .quotes { margin-top: 8px; font-size: 12.5px; color: var(--muted); background: #f8fafc; padding: 8px 10px; border-radius: 7px; }
+    .btn {
+      margin-top: 10px;
+      background: var(--purple);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.secondary { background: #e2e8f0; color: var(--text); }
+    .bar-row { margin-bottom: 12px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--purple); border-radius: 999px; transition: width 0.25s; }
+    .summary {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    footer { margin-top: 16px; text-align: center; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="banner">
+      <div class="badge">Unofficial Concept by Khushboo Malik for Enterpret</div>
+      <h1>Customer Feedback Taxonomy Drift & Merge Preview</h1>
+      <p class="note">
+        I was exploring how Enterpret turns multi-channel feedback into clean customer-intelligence taxonomies and noticed how easily overlapping labels like "Checkout slow" and "Payment latency" can split real user signal across dashboards. So I built a quick drift radar that flags high-similarity label pairs and previews their merged priority impact before applying. Mock data only.
+      </p>
+    </div>
+
+    <div class="layout">
+      <div class="card">
+        <h2>1. Detected Overlapping Taxonomy Labels</h2>
+        <div id="pairsWrap"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Live PM Priority Volume Preview</h2>
+        <div id="barsWrap"></div>
+        <div class="summary" id="impactBox"></div>
+      </div>
+    </div>
+
+    <footer>
+      Sample Zendesk, G2, and Gong verbatims only. Built by Khushboo Malik (github.com/Khushboo-Malik).
+    </footer>
+  </div>
+
+  <script>
+    const CLUSTERS = [
+      {
+        id: "p1",
+        a: { name: "Checkout Latency", count: 42 },
+        b: { name: "Slow Payment Redirect", count: 31 },
+        canonical: "Checkout & Payment Latency",
+        similarity: 0.92,
+        quotes: [
+          "[Zendesk] 'UPI redirect hangs for 15 seconds on mobile checkout.'",
+          "[G2] 'Checkout page feels sluggish right after card verification.'"
+        ],
+        merged: false
+      },
+      {
+        id: "p2",
+        a: { name: "SSO Login Failure", count: 29 },
+        b: { name: "Okta SAML Session Timeout", count: 24 },
+        canonical: "Enterprise SSO / SAML Auth Issues",
+        similarity: 0.89,
+        quotes: [
+          "[Gong] 'Our analysts get kicked out of Okta SSO twice a day.'",
+          "[Slack] 'SAML redirect loops back to login screen after timeout.'"
+        ],
+        merged: false
+      },
+      {
+        id: "p3",
+        a: { name: "CSV Export Truncated", count: 19 },
+        b: { name: "Reporting Download Missing Rows", count: 16 },
+        canonical: "Analytics Export Row Truncation",
+        similarity: 0.87,
+        quotes: [
+          "[Zendesk] 'Downloaded CSV stops at 10,000 rows without warning.'",
+          "[Intercom] 'Monthly report export dropped the last 3 days of rows.'"
+        ],
+        merged: false
+      }
+    ];
+
+    const STATIC_THEMES = [
+      { name: "Role Permissions UI", count: 48 },
+      { name: "Webhook Retry Alerts", count: 36 }
+    ];
+
+    function render() {
+      document.getElementById("pairsWrap").innerHTML = CLUSTERS.map(c => `
+        <div class="pair ${c.merged ? "merged" : ""}">
+          <div class="pair-top">
+            <div>
+              <strong>${c.a.name}</strong> (${c.a.count}) + <strong>${c.b.name}</strong> (${c.b.count})
+            </div>
+            <span class="sim-pill">${c.merged ? "Merged into " + c.canonical : "Cosine sim " + c.similarity}</span>
+          </div>
+          <div class="quotes">
+            ${c.quotes.map(q => `<div>${q}</div>`).join("")}
+          </div>
+          <button class="btn ${c.merged ? "secondary" : ""}" onclick="toggleMerge('${c.id}')">
+            ${c.merged ? "Undo Merge" : "Merge into \"" + c.canonical + "\""}
+          </button>
+        </div>
+      `).join("");
+
+      const items = [...STATIC_THEMES];
+      let mergedCount = 0;
+      CLUSTERS.forEach(c => {
+        if (c.merged) {
+          mergedCount++;
+          items.push({ name: c.canonical + " (Merged)", count: c.a.count + c.b.count });
+        } else {
+          items.push({ name: c.a.name, count: c.a.count });
+          items.push({ name: c.b.name, count: c.b.count });
+        }
+      });
+      items.sort((x, y) => y.count - x.count);
+      const max = Math.max(...items.map(i => i.count), 1);
+
+      document.getElementById("barsWrap").innerHTML = items.map(i => `
+        <div class="bar-row">
+          <div class="bar-label">
+            <span>${i.name}</span>
+            <strong>${i.count} mentions</strong>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((i.count / max) * 100)}%"></div></div>
+        </div>
+      `).join("");
+
+      const top = items[0];
+      document.getElementById("impactBox").innerHTML =
+        `<strong>#1 Priority Theme right now:</strong> ${top.name} (${top.count} mentions). ` +
+        (mergedCount === 0
+          ? "Notice how unmerged payment labels hide the true #1 customer pain beneath Role Permissions UI."
+          : `Merged ${mergedCount} duplicate pair(s) so PM rankings reflect unified user signal.`);
+    }
+
+    window.toggleMerge = function(id) {
+      const c = CLUSTERS.find(x => x.id === id);
+      c.merged = !c.merged;
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
